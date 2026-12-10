@@ -8,19 +8,24 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type INotebookService interface {
 	Create(ctx context.Context, req *dto.CreateNotebookRequest) (*dto.CreateNotebookResponse, error)
-	Show(ctx context.Context, id string) (*dto.ShowNotebookResponse, error)
+	Show(ctx context.Context, id uuid.UUID) (*dto.ShowNotebookResponse, error)
+	Update(ctx context.Context, req *dto.UpdateNotebookRequest) (*dto.ShowNotebookResponse, error)
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 type notebookService struct {
 	notebookRepository repository.INotebookRepository
+	db                 *pgxpool.Pool
 }
 
-func (c *notebookService) Show(ctx context.Context, id string) (*dto.ShowNotebookResponse, error) {
-	notebook, err := c.notebookRepository.FindById(ctx, uuid.MustParse(id))
+func (c *notebookService) Show(ctx context.Context, id uuid.UUID) (*dto.ShowNotebookResponse, error) {
+	notebook, err := c.notebookRepository.FindById(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +50,7 @@ func (c *notebookService) Create(ctx context.Context, req *dto.CreateNotebookReq
 		IsDeleted: false,
 	}
 
-	err := c.notebookRepository.Ping(ctx, notebook)
+	err := c.notebookRepository.Create(ctx, notebook)
 	if err != nil {
 		return nil, err
 	}
@@ -55,8 +60,63 @@ func (c *notebookService) Create(ctx context.Context, req *dto.CreateNotebookReq
 	}, nil
 }
 
-func NewNotebookService(notebookRepository repository.INotebookRepository) INotebookService {
+func (c *notebookService) Update(ctx context.Context, req *dto.UpdateNotebookRequest) (*dto.ShowNotebookResponse, error) {
+	notebook, err := c.notebookRepository.FindById(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+	notebook.Name = req.Name
+	notebook.UpdatedAt = &now
+
+	res := dto.ShowNotebookResponse{
+		Id:        notebook.Id,
+		Name:      notebook.Name,
+		ParentId:  notebook.ParentId,
+		CreatedAt: notebook.CreatedAt,
+		UpdatedAt: notebook.UpdatedAt,
+	}
+
+	err = c.notebookRepository.Update(ctx, notebook)
+	if err != nil {
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+func (c *notebookService) Delete(ctx context.Context, id uuid.UUID) error {
+	notebook, err := c.notebookRepository.FindById(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	now := time.Now()
+	notebook.DeletedAt = &now
+	notebook.IsDeleted = true
+
+	tx, err := c.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	err = c.notebookRepository.DeleteById(ctx, notebook)
+	if err != nil {
+		return err
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func NewNotebookService(notebookRepository repository.INotebookRepository, db *pgxpool.Pool) INotebookService {
 	return &notebookService{
 		notebookRepository: notebookRepository,
+		db:                 db,
 	}
 }

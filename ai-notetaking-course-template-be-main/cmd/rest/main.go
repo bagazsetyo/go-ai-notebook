@@ -25,7 +25,7 @@ func main() {
 
 	notebookRepository := repository.NewNotebookRepository(db)
 
-	notebookService := service.NewNotebookService(notebookRepository)
+	notebookService := service.NewNotebookService(notebookRepository, db)
 
 	notebookController := controller.NewNotebookController(notebookService)
 

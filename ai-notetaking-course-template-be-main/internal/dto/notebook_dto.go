@@ -24,3 +24,13 @@ type ShowNotebookResponse struct {
 	DeletedAt *time.Time `json:"deleted_at"`
 	IsDeleted bool       `json:"is_deleted"`
 }
+
+type UpdateNotebookRequest struct {
+	Id        uuid.UUID  `json:"id"`
+	Name      string     `json:"name"`
+}
+
+type UpdateNotebookResponse struct {
+	Id uuid.UUID `json:"id"`
+}
+
