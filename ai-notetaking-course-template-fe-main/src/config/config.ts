@@ -3,5 +3,5 @@ interface Config {
 }
 
 export const AppConfig: Config = {
-  apiBaseUrl: "http://localhost:3000",
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL
 }

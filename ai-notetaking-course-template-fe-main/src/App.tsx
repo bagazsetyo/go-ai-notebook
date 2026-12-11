@@ -14,7 +14,7 @@ import { mockNotes } from "./lib/mock-data"
 import "./App.css"
 import axios from "axios"
 import type { BaseResponse } from "./dto/base-response"
-import type { GetAllNotebookResponse } from "./dto/notebook"
+import type { CreateNotebookRequest, CreateNotebookResponse, GetAllNotebookResponse, MoveNotebookRequest, MoveNotebookResponse } from "./dto/notebook"
 
 export default function App() {
   const [notebooks, setNotebooks] = useState<Notebook[]>([])
@@ -31,9 +31,7 @@ export default function App() {
   const [isDeletingNote, setIsDeletingNote] = useState<string | null>(null) // State for deleting note
 
   const currentNote = notes.find((note) => note.id === selectedNote)
-
-  useEffect(() => {
-    const fetchAllNotebook = async () => {
+  const fetchAllNotebook = async () => {
       const data = await axios.get<BaseResponse<GetAllNotebookResponse[]>>(`${AppConfig.apiBaseUrl}/api/notebook/v1`)
       setNotebooks(data.data.data.map(notebook => ({
         id: notebook.id,
@@ -43,8 +41,10 @@ export default function App() {
         updatedAt: new Date(notebook.updated_at ?? notebook.created_at),
       })))
     }
-    fetchAllNotebook()
-  }, [selectedNotebook])
+
+    useEffect(() => {
+      fetchAllNotebook()
+    }, [selectedNotebook])
 
   const handleNoteUpdate = (noteId: string, updates: Partial<Note>) => {
     setNotes((prev) => prev.map((note) => (note.id === noteId ? { ...note, ...updates, updatedAt: new Date() } : note)))
@@ -63,18 +63,12 @@ export default function App() {
 
     setIsDeletingNotebook(notebookId) // Set loading for this specific notebook
 
-    // Simulate API call delay
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    await axios.delete(`${AppConfig.apiBaseUrl}/api/notebook/v1/${notebookId}`)
 
-    // Delete all notes in this notebook and its children
-    const notebookIdsToDelete = getAllChildNotebooks(notebookId)
-    setNotes((prev) => prev.filter((note) => !notebookIdsToDelete.includes(note.notebookId)))
-
-    // Delete the notebook and its children
-    setNotebooks((prev) => prev.filter((notebook) => !notebookIdsToDelete.includes(notebook.id)))
+    await fetchAllNotebook() 
 
     // Clear selection if deleted
-    if (selectedNotebook === notebookId || notebookIdsToDelete.includes(selectedNotebook || "")) {
+    if (selectedNotebook === notebookId) {
       setSelectedNotebook(null)
       setSelectedNote(null)
     }
@@ -134,14 +128,14 @@ export default function App() {
     }
 
     setIsProcessingMove(true) // Start global loading for move
-    await new Promise((resolve) => setTimeout(resolve, 1000)) // Dummy delay
 
-    setNotebooks((prev) =>
-      prev.map((notebook) =>
-        notebook.id === notebookId ? { ...notebook, parentId: targetParentId, updatedAt: new Date() } : notebook,
-      ),
-    )
+    const request: MoveNotebookRequest = {
+      parent_id: targetParentId,
+    }
 
+    await axios.put<BaseResponse<MoveNotebookResponse>>(`${AppConfig.apiBaseUrl}/api/notebook/v1/${notebookId}/move`, request)
+
+    await fetchAllNotebook()
     // Auto-expand target parent if it exists
     if (targetParentId) {
       setExpandedNotebooks((prev) => new Set([...prev, targetParentId]))
@@ -180,18 +174,13 @@ export default function App() {
 
     setIsCreatingNotebook(true)
 
-    // Simulate API call delay
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    const newNotebook: Notebook = {
-      id: `notebook-${Date.now()}`,
+    const request: CreateNotebookRequest = {
       name: "New Notebook",
-      parentId: selectedNotebook || null, // This correctly uses null if selectedNotebook is null
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      parent_id: selectedNotebook || null,
     }
-
-    setNotebooks((prev) => [...prev, newNotebook])
+    await axios.post<BaseResponse<CreateNotebookResponse>>(`${AppConfig.apiBaseUrl}/api/notebook/v1`, request)
+    
+    await fetchAllNotebook()
 
     // Auto-expand parent notebook when adding a child notebook
     if (selectedNotebook) {
