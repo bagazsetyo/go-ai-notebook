@@ -6,6 +6,7 @@ import (
 	"ai-notetaking-be/pkg/database"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,8 @@ type INotebookRepository interface {
 	Update(ctx context.Context, notebook *entity.Notebook) error
 	DeleteById(ctx context.Context, notebook *entity.Notebook) error
 	NullifyParentById(ctx context.Context, parentId uuid.UUID) error
+	UpdateParentId(ctx context.Context, id uuid.UUID, parentId *uuid.UUID) error
+	GetdAll(ctx context.Context) ([]*entity.Notebook, error)
 }
 
 type notebookRepository struct {
@@ -107,6 +110,53 @@ func (n *notebookRepository) NullifyParentById(ctx context.Context, parentId uui
 		return err
 	}
 	return nil
+}
+
+func (n *notebookRepository) UpdateParentId(ctx context.Context, id uuid.UUID, parentId *uuid.UUID) error {
+	_, err := n.db.Exec(
+		ctx,
+		`UPDATE notebook SET parent_id = $1, updated_at = $2 WHERE id = $3`,
+		parentId,
+		time.Now(),
+		id,
+	)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *notebookRepository) GetdAll(ctx context.Context) ([]*entity.Notebook, error) {
+	rows, err := n.db.Query(
+		ctx,
+		`SELECT id, name, parent_id, created_at, updated_at, deleted_at, is_deleted FROM notebook WHERE is_deleted = false ORDER BY name ASC`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	notebooks := make([]*entity.Notebook, 0)
+	for rows.Next() {
+		notebook := &entity.Notebook{}
+		err := rows.Scan(
+			&notebook.Id,
+			&notebook.Name,
+			&notebook.ParentId,
+			&notebook.CreatedAt,
+			&notebook.UpdatedAt,
+			&notebook.DeletedAt,
+			&notebook.IsDeleted,
+		)
+		if err != nil {
+			return nil, err
+		}
+		notebooks = append([]*entity.Notebook{notebook}, notebooks...)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return notebooks, nil
 }
 
 func NewNotebookRepository(db *pgxpool.Pool) INotebookRepository {

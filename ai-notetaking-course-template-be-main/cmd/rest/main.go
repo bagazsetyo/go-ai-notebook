@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/joho/godotenv"
 )
 
@@ -19,6 +20,7 @@ func main() {
 		BodyLimit: 10 * 1024 * 1024,
 	})
 
+	app.Use(cors.New())
 	app.Use(serverutils.ErrorHandlerMiddleware())
 
 	db := database.ConnectDB(os.Getenv("DB_CONNECTION_STRING"))

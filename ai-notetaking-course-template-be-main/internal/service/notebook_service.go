@@ -17,6 +17,8 @@ type INotebookService interface {
 	Show(ctx context.Context, id uuid.UUID) (*dto.ShowNotebookResponse, error)
 	Update(ctx context.Context, req *dto.UpdateNotebookRequest) (*dto.ShowNotebookResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	MoveNotebook(ctx context.Context, req *dto.MoveNotebookRequest) (*dto.MoveNotebookResponse, error)
+	GetAll(ctx context.Context) ([]*dto.GetAllNotebookResponse, error)
 }
 
 type notebookService struct {
@@ -86,6 +88,28 @@ func (c *notebookService) Update(ctx context.Context, req *dto.UpdateNotebookReq
 	return &res, nil
 }
 
+func (c *notebookService) MoveNotebook(ctx context.Context, req *dto.MoveNotebookRequest) (*dto.MoveNotebookResponse, error) {
+	notebook, err := c.notebookRepository.FindById(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+	notebook.ParentId = req.ParentId
+	notebook.UpdatedAt = &now
+
+	res := dto.MoveNotebookResponse{
+		Id: notebook.Id,
+	}
+
+	err = c.notebookRepository.UpdateParentId(ctx, notebook.Id, notebook.ParentId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &res, nil
+}
+
 func (c *notebookService) Delete(ctx context.Context, id uuid.UUID) error {
 	notebook, err := c.notebookRepository.FindById(ctx, id)
 	if err != nil {
@@ -112,6 +136,25 @@ func (c *notebookService) Delete(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	return nil
+}
+
+func (c *notebookService) GetAll(ctx context.Context) ([]*dto.GetAllNotebookResponse, error) {
+	notebooks, err := c.notebookRepository.GetdAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]*dto.GetAllNotebookResponse, 0, len(notebooks))
+	for _, notebook := range notebooks {
+		res = append(res, &dto.GetAllNotebookResponse{
+			Id:        notebook.Id,
+			Name:      notebook.Name,
+			ParentId:  notebook.ParentId,
+			CreatedAt: notebook.CreatedAt,
+			UpdatedAt: notebook.UpdatedAt,
+		})
+	}
+	return res, nil
 }
 
 func NewNotebookService(notebookRepository repository.INotebookRepository, db *pgxpool.Pool) INotebookService {

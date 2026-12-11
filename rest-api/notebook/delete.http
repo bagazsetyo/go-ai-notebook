@@ -1,0 +1,6 @@
+@baseUrl = http://localhost:3000
+@notebookId = isi-dengan-uuid-notebook
+
+### Hapus notebook (soft delete)
+DELETE {{baseUrl}}/api/notebook/v1/{{notebookId}}
+Accept: application/json

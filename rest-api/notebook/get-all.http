@@ -1,0 +1,5 @@
+@baseUrl = http://localhost:3000
+
+### Ambil semua notebook
+GET {{baseUrl}}/api/notebook/v1
+Accept: application/json

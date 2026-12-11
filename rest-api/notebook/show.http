@@ -1,0 +1,6 @@
+@baseUrl = http://localhost:3000
+@notebookId = 96409cd5-219c-4567-a185-8c2a009aee79
+
+### Ambil detail notebook
+GET {{baseUrl}}/api/notebook/v1/{{notebookId}}
+Accept: application/json

@@ -1,0 +1,21 @@
+@baseUrl = http://localhost:3000
+@notebookId = 96409cd5-219c-4567-a185-8c2a009aee79
+@parentId = 436fcdc2-5648-4c9d-a927-4c77b01d9e5c
+
+### Pindahkan notebook ke parent
+PUT {{baseUrl}}/api/notebook/v1/{{notebookId}}/move
+Content-Type: application/json
+Accept: application/json
+
+{
+  "parent_id": "{{parentId}}"
+}
+
+### Jadikan notebook sebagai root (parent_id null)
+# PUT {{baseUrl}}/api/notebook/v1/{{notebookId}}/move
+# Content-Type: application/json
+# Accept: application/json
+#
+# {
+#   "parent_id": null
+# }

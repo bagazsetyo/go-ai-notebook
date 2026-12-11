@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:3000
+
+### Buat notebook tanpa parent
+POST {{baseUrl}}/api/notebook/v1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Notebook parent",
+  "parent_id": null
+}

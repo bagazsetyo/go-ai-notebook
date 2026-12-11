@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:3000
+@notebookId = isi-dengan-uuid-notebook
+
+### Ubah nama notebook
+PUT {{baseUrl}}/api/notebook/v1/{{notebookId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Nama notebook yang diperbarui"
+}
