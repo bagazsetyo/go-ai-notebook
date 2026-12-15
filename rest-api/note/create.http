@@ -1,0 +1,12 @@
+@baseUrl = http://localhost:3000
+
+### Buat note di dalam notebook
+POST {{baseUrl}}/api/note/v1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Note baru",
+  "content": "Isi note bisa ditulis di sini.",
+  "notebook_id": "9304834a-cb91-40f0-aae5-77de3410ef48"
+}

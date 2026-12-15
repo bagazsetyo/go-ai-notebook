@@ -14,6 +14,7 @@ import (
 )
 
 type INotebookRepository interface {
+	UsingTx(ctx context.Context, tx database.DatabaseQueryer) INotebookRepository
 	Create(ctx context.Context, notebook *entity.Notebook) error
 	FindById(ctx context.Context, id uuid.UUID) (*entity.Notebook, error)
 	Update(ctx context.Context, notebook *entity.Notebook) error
@@ -25,6 +26,10 @@ type INotebookRepository interface {
 
 type notebookRepository struct {
 	db database.DatabaseQueryer
+}
+
+func (n *notebookRepository) UsingTx(ctx context.Context, tx database.DatabaseQueryer) INotebookRepository {
+	return &notebookRepository{db: tx}
 }
 
 func (n *notebookRepository) FindById(ctx context.Context, id uuid.UUID) (*entity.Notebook, error) {

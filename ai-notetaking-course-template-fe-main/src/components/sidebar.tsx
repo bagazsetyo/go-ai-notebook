@@ -54,7 +54,7 @@ export function Sidebar({
 }: SidebarProps) {
     const [editingNotebook, setEditingNotebook] = useState<string | null>(null)
     const [editingName, setEditingName] = useState("")
-    const [draggedItem, setDraggedItem] = useState<{ type: "notebook" | "note"; id: string } | null>(null)
+    const [, setDraggedItem] = useState<{ type: "notebook" | "note"; id: string } | null>(null)
     const [dragOverItem, setDragOverItem] = useState<{ type: "notebook" | "note"; id: string } | null>(null)
     const [isSavingNotebookName, setIsSavingNotebookName] = useState(false)
 

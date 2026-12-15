@@ -1,0 +1,6 @@
+@baseUrl = http://localhost:3000
+@noteId = 1c7cac1c-456b-48ab-93ea-345f80c894f3
+
+### Ambil detail note
+GET {{baseUrl}}/api/note/v1/{{noteId}}
+Accept: application/json

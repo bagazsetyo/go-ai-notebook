@@ -1,0 +1,12 @@
+@baseUrl = http://localhost:3000
+@noteId = 1c7cac1c-456b-48ab-93ea-345f80c894f3
+
+### Perbarui note
+PUT {{baseUrl}}/api/note/v1/{{noteId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Judul note yang diperbarui",
+  "content": "Isi note yang diperbarui."
+}

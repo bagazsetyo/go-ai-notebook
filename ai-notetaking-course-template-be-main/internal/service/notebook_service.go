@@ -23,6 +23,7 @@ type INotebookService interface {
 
 type notebookService struct {
 	notebookRepository repository.INotebookRepository
+	noteRepository     repository.INoteRepository
 	db                 *pgxpool.Pool
 }
 
@@ -126,7 +127,15 @@ func (c *notebookService) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	defer tx.Rollback(ctx)
 
-	err = c.notebookRepository.DeleteById(ctx, notebook)
+	notebookRepository := c.notebookRepository.UsingTx(ctx, tx)
+	noteRepository := c.noteRepository.UsingTx(ctx, tx)
+
+	err = notebookRepository.DeleteById(ctx, notebook)
+	if err != nil {
+		return err
+	}
+
+	err = noteRepository.DeleteByNotebookId(ctx, notebook.Id)
 	if err != nil {
 		return err
 	}
@@ -144,6 +153,7 @@ func (c *notebookService) GetAll(ctx context.Context) ([]*dto.GetAllNotebookResp
 		return nil, err
 	}
 
+	notebookIds := make([]uuid.UUID, 0, len(notebooks))
 	res := make([]*dto.GetAllNotebookResponse, 0, len(notebooks))
 	for _, notebook := range notebooks {
 		res = append(res, &dto.GetAllNotebookResponse{
@@ -153,13 +163,36 @@ func (c *notebookService) GetAll(ctx context.Context) ([]*dto.GetAllNotebookResp
 			CreatedAt: notebook.CreatedAt,
 			UpdatedAt: notebook.UpdatedAt,
 		})
+		notebookIds = append(notebookIds, notebook.Id)
 	}
+
+	notes, err := c.noteRepository.GetByNotebookIds(ctx, notebookIds)
+	if err != nil {
+		return nil, err
+	}
+
+	notesByNotebookId := make(map[uuid.UUID][]*dto.GetAllNotebookResponseNote)
+	for _, note := range notes {
+		notesByNotebookId[note.NotebookId] = append(notesByNotebookId[note.NotebookId], &dto.GetAllNotebookResponseNote{
+			Id:        note.Id,
+			Title:     note.Title,
+			Content:   note.Content,
+			CreatedAt: note.CreatedAt,
+			UpdatedAt: note.UpdatedAt,
+		})
+	}
+
+	for _, r := range res {
+		r.Notes = append([]*dto.GetAllNotebookResponseNote{}, notesByNotebookId[r.Id]...)
+	}
+
 	return res, nil
 }
 
-func NewNotebookService(notebookRepository repository.INotebookRepository, db *pgxpool.Pool) INotebookService {
+func NewNotebookService(notebookRepository repository.INotebookRepository, noteRepository repository.INoteRepository, db *pgxpool.Pool) INotebookService {
 	return &notebookService{
 		notebookRepository: notebookRepository,
+		noteRepository:     noteRepository,
 		db:                 db,
 	}
 }
