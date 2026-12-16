@@ -5,6 +5,7 @@ import (
 	"ai-notetaking-be/internal/entity"
 	"ai-notetaking-be/internal/repository"
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,9 +23,11 @@ type INotebookService interface {
 }
 
 type notebookService struct {
-	notebookRepository repository.INotebookRepository
-	noteRepository     repository.INoteRepository
-	db                 *pgxpool.Pool
+	notebookRepository      repository.INotebookRepository
+	noteRepository          repository.INoteRepository
+	publisherService        IPublisherService
+	noteEmbeddingRepository repository.INoteEmbeddingRepository
+	db                      *pgxpool.Pool
 }
 
 func (c *notebookService) Show(ctx context.Context, id uuid.UUID) (*dto.ShowNotebookResponse, error) {
@@ -86,6 +89,26 @@ func (c *notebookService) Update(ctx context.Context, req *dto.UpdateNotebookReq
 		return nil, err
 	}
 
+	notes, err := c.noteRepository.GetByNotebookIds(ctx, []uuid.UUID{notebook.Id})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, note := range notes {
+		msg := dto.PublishEmbedNoteMessage{
+			NoteId: note.Id,
+		}
+
+		msgJson, err := json.Marshal(msg)
+		if err != nil {
+			return nil, err
+		}
+		err = c.publisherService.Publish(ctx, msgJson)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	return &res, nil
 }
 
@@ -129,6 +152,12 @@ func (c *notebookService) Delete(ctx context.Context, id uuid.UUID) error {
 
 	notebookRepository := c.notebookRepository.UsingTx(ctx, tx)
 	noteRepository := c.noteRepository.UsingTx(ctx, tx)
+	noteEmbeddingRepository := c.noteEmbeddingRepository.UsingTx(ctx, tx)
+
+	err = noteEmbeddingRepository.DeleteByNotebookId(ctx, notebook.Id)
+	if err != nil {
+		return err
+	}
 
 	err = notebookRepository.DeleteById(ctx, notebook)
 	if err != nil {
@@ -189,10 +218,17 @@ func (c *notebookService) GetAll(ctx context.Context) ([]*dto.GetAllNotebookResp
 	return res, nil
 }
 
-func NewNotebookService(notebookRepository repository.INotebookRepository, noteRepository repository.INoteRepository, db *pgxpool.Pool) INotebookService {
+func NewNotebookService(
+	notebookRepository repository.INotebookRepository,
+	noteRepository repository.INoteRepository,
+	publisherService IPublisherService,
+	noteEmbeddingRepository repository.INoteEmbeddingRepository,
+	db *pgxpool.Pool) INotebookService {
 	return &notebookService{
-		notebookRepository: notebookRepository,
-		noteRepository:     noteRepository,
-		db:                 db,
+		notebookRepository:      notebookRepository,
+		noteRepository:          noteRepository,
+		publisherService:        publisherService,
+		noteEmbeddingRepository: noteEmbeddingRepository,
+		db:                      db,
 	}
 }

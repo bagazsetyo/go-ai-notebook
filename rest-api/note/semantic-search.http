@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:3000
+
+### Cari note berdasarkan makna dengan Gemini embedding
+# @prompt query Ketik kata atau kalimat yang ingin dicari
+POST {{baseUrl}}/api/note/v1/semantic-search
+Content-Type: application/json
+Accept: application/json
+
+{
+  "query": "{{query}}"
+}

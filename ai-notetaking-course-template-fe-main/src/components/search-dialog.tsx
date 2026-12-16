@@ -10,50 +10,61 @@ import type { Note } from "../types/note"
 interface SearchDialogProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    notes: Note[]
+    onSearch: (query: string, signal: AbortSignal) => Promise<Note[]>
     onNoteSelect: (noteId: string) => void
 }
 
-function SearchDialog({ open, onOpenChange, notes, onNoteSelect }: SearchDialogProps) {
+function SearchDialog({ open, onOpenChange, onSearch, onNoteSelect }: SearchDialogProps) {
     const [query, setQuery] = useState("")
     const [results, setResults] = useState<Note[]>([])
     const [isSearching, setIsSearching] = useState(false)
+    const [searchError, setSearchError] = useState<string | null>(null)
 
     useEffect(() => {
-        if (!query.trim()) {
-            setResults([])
-            return
-        }
+        if (!open || !query.trim()) return
 
-        setIsSearching(true)
-
-        // Simulate semantic search with a delay
+        const controller = new AbortController()
         const searchTimeout = setTimeout(() => {
-            const searchResults = notes
-                .filter((note) => {
-                    const searchText = `${note.title} ${note.content}`.toLowerCase()
-                    const searchQuery = query.toLowerCase()
-
-                    // Simple text matching - in a real app, this would be semantic search
-                    return searchText.includes(searchQuery)
+            void onSearch(query.trim(), controller.signal)
+                .then((notes) => {
+                    if (!controller.signal.aborted) {
+                        setResults(notes)
+                        setIsSearching(false)
+                    }
                 })
-                .slice(0, 10)
+                .catch(() => {
+                    if (!controller.signal.aborted) {
+                        setSearchError("Search failed. Please try again.")
+                        setIsSearching(false)
+                    }
+                })
+        }, 350)
 
-            setResults(searchResults)
-            setIsSearching(false)
-        }, 300)
+        return () => {
+            clearTimeout(searchTimeout)
+            controller.abort()
+        }
+    }, [open, query, onSearch])
 
-        return () => clearTimeout(searchTimeout)
-    }, [query, notes])
+    const handleQueryChange = (value: string) => {
+        setQuery(value)
+        setResults([])
+        setSearchError(null)
+        setIsSearching(Boolean(value.trim()))
+    }
+
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (!nextOpen) handleQueryChange("")
+        onOpenChange(nextOpen)
+    }
 
     const handleNoteSelect = (noteId: string) => {
         onNoteSelect(noteId)
-        setQuery("")
-        setResults([])
+        handleQueryChange("")
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
                 <DialogHeader>
                     <DialogTitle>Semantic Search</DialogTitle>
@@ -65,7 +76,7 @@ function SearchDialog({ open, onOpenChange, notes, onNoteSelect }: SearchDialogP
                         <Input
                             placeholder="Search your notes semantically..."
                             value={query}
-                            onChange={(e) => setQuery(e.target.value)}
+                            onChange={(e) => handleQueryChange(e.target.value)}
                             className="pl-10"
                             autoFocus
                         />
@@ -79,7 +90,11 @@ function SearchDialog({ open, onOpenChange, notes, onNoteSelect }: SearchDialogP
                             </div>
                         )}
 
-                        {!isSearching && results.length > 0 && (
+                        {!isSearching && searchError && (
+                            <p role="alert" className="py-8 text-center text-sm text-red-600">{searchError}</p>
+                        )}
+
+                        {!isSearching && !searchError && results.length > 0 && (
                             <div className="space-y-2">
                                 {results.map((note) => (
                                     <Button
@@ -101,7 +116,7 @@ function SearchDialog({ open, onOpenChange, notes, onNoteSelect }: SearchDialogP
                             </div>
                         )}
 
-                        {!isSearching && query && results.length === 0 && (
+                        {!isSearching && !searchError && query && results.length === 0 && (
                             <div className="text-center py-8 text-gray-500">
                                 <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
                                 <p>No notes found for "{query}"</p>
@@ -111,8 +126,7 @@ function SearchDialog({ open, onOpenChange, notes, onNoteSelect }: SearchDialogP
                     </div>
 
                     <div className="text-xs text-gray-400 text-center border-t pt-3">
-                        © 2024 AI Notebook. Advanced semantic search technology helps you find relevant content across all your
-                        notes using natural language understanding and contextual matching.
+                        Search results are ranked by similarity to your query.
                     </div>
                 </div>
             </DialogContent>

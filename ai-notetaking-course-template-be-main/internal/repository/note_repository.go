@@ -23,6 +23,7 @@ type INoteRepository interface {
 	MoveNote(ctx context.Context, id uuid.UUID, notebookId uuid.UUID) error
 	DeleteByNotebookId(ctx context.Context, notebookId uuid.UUID) error
 	GetByNotebookIds(ctx context.Context, notebookIds []uuid.UUID) ([]*entity.Note, error)
+	GetByNoteIds(ctx context.Context, noteIds []uuid.UUID) ([]*entity.Note, error)
 }
 
 type noteRepository struct {
@@ -153,6 +154,48 @@ func (n *noteRepository) GetByNotebookIds(ctx context.Context, notebookIds []uui
 	}
 
 	query := `SELECT id, title, content, notebook_id, created_at, updated_at, deleted_at, is_deleted FROM note WHERE notebook_id = ANY($1::uuid[]) AND is_deleted = false`
+	rows, err := n.db.Query(ctx, query, pgUUIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	notes := []*entity.Note{}
+	for rows.Next() {
+		note := &entity.Note{}
+		err := rows.Scan(
+			&note.Id,
+			&note.Title,
+			&note.Content,
+			&note.NotebookId,
+			&note.CreatedAt,
+			&note.UpdatedAt,
+			&note.DeletedAt,
+			&note.IsDeleted,
+		)
+		if err != nil {
+			return nil, err
+		}
+		notes = append(notes, note)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return notes, nil
+}
+
+func (n *noteRepository) GetByNoteIds(ctx context.Context, noteIds []uuid.UUID) ([]*entity.Note, error) {
+	if len(noteIds) == 0 {
+		return []*entity.Note{}, nil
+	}
+
+	pgUUIDs := make([]pgtype.UUID, 0, len(noteIds))
+	for _, id := range noteIds {
+		pgUUIDs = append(pgUUIDs, pgtype.UUID{Bytes: [16]byte(id), Valid: true})
+	}
+
+	query := `SELECT id, title, content, notebook_id, created_at, updated_at, deleted_at, is_deleted FROM note WHERE id = ANY($1::uuid[]) AND is_deleted = false`
 	rows, err := n.db.Query(ctx, query, pgUUIDs)
 	if err != nil {
 		return nil, err

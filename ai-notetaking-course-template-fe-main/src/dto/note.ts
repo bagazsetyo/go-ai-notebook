@@ -33,3 +33,5 @@ export interface ShowNoteResponse {
     created_at: string;
     updated_at: string | null;
 }
+
+export type SemanticSearchResponse = ShowNoteResponse

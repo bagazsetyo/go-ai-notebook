@@ -4,6 +4,7 @@ import (
 	"ai-notetaking-be/internal/dto"
 	"ai-notetaking-be/internal/pkg/serverutils"
 	"ai-notetaking-be/internal/service"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -17,6 +18,7 @@ type INoteController interface {
 	Update(ctx *fiber.Ctx) error
 	Delete(ctx *fiber.Ctx) error
 	MoveNote(ctx *fiber.Ctx) error
+	SemanticSearch(ctx *fiber.Ctx) error
 }
 
 type noteController struct {
@@ -30,6 +32,7 @@ func (c *noteController) RegisterRoutes(r fiber.Router) {
 	h.Put("/:id", c.Update)
 	h.Put("/:id/move", c.MoveNote)
 	h.Delete("/:id", c.Delete)
+	h.Post("/semantic-search", c.SemanticSearch)
 }
 
 func (c *noteController) Create(ctx *fiber.Ctx) error {
@@ -120,6 +123,29 @@ func (c *noteController) MoveNote(ctx *fiber.Ctx) error {
 	}
 
 	return ctx.JSON(serverutils.SuccessResponse("Success", res))
+}
+
+func (c *noteController) SemanticSearch(ctx *fiber.Ctx) error {
+	q := ctx.Query("q")
+	if len(ctx.Body()) > 0 {
+		var req dto.SemanticSearchRequest
+		if err := ctx.BodyParser(&req); err != nil {
+			return err
+		}
+		q = req.Query
+	}
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return fiber.NewError(fiber.StatusBadRequest, "query tidak boleh kosong")
+	}
+
+	res, err := c.service.SemanticSearch(ctx.Context(), q)
+	if err != nil {
+		return err
+	}
+
+	// Pointer menjaga field data tetap muncul saat hasil pencarian kosong.
+	return ctx.JSON(serverutils.SuccessResponse("Success", &res))
 }
 
 func NewNoteController(service service.INoteService) INoteController {

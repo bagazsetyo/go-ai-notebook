@@ -1,0 +1,7 @@
+### Cek Google Gemini API key
+# Klik Send Request, lalu masukkan API key saat diminta.
+# Respons HTTP 200 dengan daftar models berarti key diterima.
+# @prompt apiKey Masukkan Gemini API key
+GET https://generativelanguage.googleapis.com/v1beta/models
+x-goog-api-key: {{apiKey}}
+Accept: application/json

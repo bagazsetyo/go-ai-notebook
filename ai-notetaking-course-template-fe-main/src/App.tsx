@@ -14,7 +14,7 @@ import "./App.css"
 import axios from "axios"
 import type { BaseResponse } from "./dto/base-response"
 import type { CreateNotebookRequest, CreateNotebookResponse, GetAllNotebookResponse, MoveNotebookRequest, MoveNotebookResponse } from "./dto/notebook"
-import type { CreateNoteRequest, CreateNoteResponse, MoveNoteRequest, MoveNoteResponse, ShowNoteResponse, UpdateNoteRequest, UpdateNoteResponse } from "./dto/note"
+import type { CreateNoteRequest, CreateNoteResponse, MoveNoteRequest, MoveNoteResponse, SemanticSearchResponse, ShowNoteResponse, UpdateNoteRequest, UpdateNoteResponse } from "./dto/note"
 
 function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -63,19 +63,40 @@ export default function App() {
     void fetchAllNotebook().catch(err => setError(errorMessage(err)))
   }, [fetchAllNotebook])
 
+  const searchNotes = useCallback(async (query: string, signal: AbortSignal): Promise<Note[]> => {
+    const response = await axios.post<BaseResponse<SemanticSearchResponse[]>>(
+      `${AppConfig.apiBaseUrl}/api/note/v1/semantic-search`,
+      { query },
+      { signal },
+    )
+    return (response.data.data ?? []).map(note => ({
+      id: note.id,
+      title: note.title,
+      content: note.content,
+      notebookId: note.notebook_id,
+      createdAt: new Date(note.created_at),
+      updatedAt: new Date(note.updated_at ?? note.created_at),
+    }))
+  }, [])
+
   const handleSelectNote = async (noteId: string) => {
     setError(null)
     try {
       const response = await axios.get<BaseResponse<ShowNoteResponse>>(`${AppConfig.apiBaseUrl}/api/note/v1/${noteId}`)
       const note = response.data.data
-      setNotes(prev => prev.map(item => item.id === noteId ? {
+      const selected = {
         id: note.id,
         title: note.title,
         content: note.content,
         notebookId: note.notebook_id,
         createdAt: new Date(note.created_at),
         updatedAt: new Date(note.updated_at ?? note.created_at),
-      } : item))
+      }
+      setNotes(prev => prev.some(item => item.id === noteId)
+        ? prev.map(item => item.id === noteId ? selected : item)
+        : [...prev, selected])
+      setSelectedNotebook(note.notebook_id)
+      setExpandedNotebooks(prev => new Set([...prev, note.notebook_id]))
       setSelectedNote(noteId)
     } catch (err) {
       setError(errorMessage(err))
@@ -360,13 +381,9 @@ export default function App() {
       <SearchDialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
-        notes={notes}
+        onSearch={searchNotes}
         onNoteSelect={(noteId) => {
           void handleSelectNote(noteId)
-          const note = notes.find((n) => n.id === noteId)
-          if (note) {
-            setSelectedNotebook(note.notebookId)
-          }
           setSearchOpen(false)
         }}
       />
