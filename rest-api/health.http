@@ -1,0 +1,5 @@
+@baseUrl = http://localhost:3000
+
+### Cek route dasar server Go
+GET {{baseUrl}}/
+Accept: application/json

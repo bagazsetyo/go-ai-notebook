@@ -26,6 +26,9 @@ func main() {
 
 	app.Use(cors.New())
 	app.Use(serverutils.ErrorHandlerMiddleware())
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"message": "AI Notetaking API"})
+	})
 
 	db := database.ConnectDB(os.Getenv("DB_CONNECTION_STRING"))
 

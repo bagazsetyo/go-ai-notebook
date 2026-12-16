@@ -2,6 +2,8 @@
 
 File di folder ini bisa dijalankan langsung dari VS Code dengan extension **REST Client** (Huachao Mao).
 
+Untuk panduan dari instalasi Go, database, route `GET /`, hingga semantic search, mulai dari [`docs/README.md`](../docs/README.md). Request pertama untuk mengecek server ada di [`health.http`](health.http).
+
 ## Menjalankan API
 
 1. Pastikan PostgreSQL berjalan dan `DB_CONNECTION_STRING` di `ai-notetaking-course-template-be-main/.env` mengarah ke database yang benar.
