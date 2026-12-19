@@ -65,19 +65,21 @@ function SearchDialog({ open, onOpenChange, onSearch, onNoteSelect }: SearchDial
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
+            <DialogContent className="search-dialog max-w-2xl max-h-[80vh] overflow-hidden">
                 <DialogHeader>
-                    <DialogTitle>Semantic Search</DialogTitle>
+                    <div className="search-eyebrow">FIND THE IDEA, NOT JUST THE WORDS</div>
+                    <DialogTitle>Search your knowledge</DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                         <Input
-                            placeholder="Search your notes semantically..."
+                            placeholder="Try ‘resep nasi goreng’ or ‘learning Go’..."
+                            aria-label="Search notes by meaning"
                             value={query}
                             onChange={(e) => handleQueryChange(e.target.value)}
-                            className="pl-10"
+                            className="search-input pl-10"
                             autoFocus
                         />
                     </div>
@@ -100,7 +102,7 @@ function SearchDialog({ open, onOpenChange, onSearch, onNoteSelect }: SearchDial
                                     <Button
                                         key={note.id}
                                         variant="ghost"
-                                        className="w-full justify-start h-auto p-3 text-left hover:bg-blue-50"
+                                        className="search-result w-full justify-start h-auto p-3 text-left"
                                         onClick={() => handleNoteSelect(note.id)}
                                     >
                                         <FileText className="h-4 w-4 mr-3 text-gray-500 flex-shrink-0" />
@@ -109,7 +111,7 @@ function SearchDialog({ open, onOpenChange, onSearch, onNoteSelect }: SearchDial
                                             <div className="text-xs text-gray-500 mt-1 truncate">
                                                 {note.content.replace(/[#*\n]/g, " ").substring(0, 80)}...
                                             </div>
-                                            <div className="text-xs text-blue-600 mt-1">Click to open</div>
+                                            <div className="text-xs text-teal-700 mt-1">Open note →</div>
                                         </div>
                                     </Button>
                                 ))}
@@ -120,13 +122,13 @@ function SearchDialog({ open, onOpenChange, onSearch, onNoteSelect }: SearchDial
                             <div className="text-center py-8 text-gray-500">
                                 <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
                                 <p>No notes found for "{query}"</p>
-                                <p className="text-xs mt-2">Try different keywords or create a new note</p>
+                                <p className="text-xs mt-2">Try a different description or add a new note.</p>
                             </div>
                         )}
                     </div>
 
-                    <div className="text-xs text-gray-400 text-center border-t pt-3">
-                        Search results are ranked by similarity to your query.
+                    <div className="search-dialog-footnote text-xs text-center border-t pt-3">
+                        Ranked by vector similarity · Gemini embedding + PostgreSQL
                     </div>
                 </div>
             </DialogContent>

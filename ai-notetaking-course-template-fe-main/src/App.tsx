@@ -7,7 +7,7 @@ import { NoteEditor } from "./components/note-editor"
 import { SearchDialog } from "./components/search-dialog"
 import { AIChatDialog } from "./components/ai-chat-dialog"
 import { Button } from "./components/ui/button"
-import { Search, MessageSquare, Plus, FolderPlus, XCircle } from "lucide-react" // Import XCircle for clear button
+import { BookOpenText, CircleAlert, Command, FolderPlus, Menu, MessageSquare, Plus, Search, Sparkles, X } from "lucide-react"
 import type { Note } from "./types/note"
 import type { Notebook } from "./types/notebook"
 import "./App.css"
@@ -31,6 +31,8 @@ export default function App() {
   const [selectedNote, setSelectedNote] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [expandedNotebooks, setExpandedNotebooks] = useState<Set<string>>(new Set())
   const [isCreatingNote, setIsCreatingNote] = useState(false)
   const [isCreatingNotebook, setIsCreatingNotebook] = useState(false)
@@ -39,6 +41,8 @@ export default function App() {
   const [isDeletingNote, setIsDeletingNote] = useState<string | null>(null) // State for deleting note
 
   const currentNote = notes.find((note) => note.id === selectedNote)
+  const activeNotebook = notebooks.find((notebook) => notebook.id === selectedNotebook)
+  const recentNotes = [...notes].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).slice(0, 4)
   const fetchAllNotebook = useCallback(async () => {
       const response = await axios.get<BaseResponse<GetAllNotebookResponse[]>>(`${AppConfig.apiBaseUrl}/api/notebook/v1`)
       const items = response.data.data
@@ -60,8 +64,21 @@ export default function App() {
     }, [])
 
   useEffect(() => {
-    void fetchAllNotebook().catch(err => setError(errorMessage(err)))
+    void fetchAllNotebook()
+      .catch(err => setError(errorMessage(err)))
+      .finally(() => setIsLoading(false))
   }, [fetchAllNotebook])
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener("keydown", handleShortcut)
+    return () => window.removeEventListener("keydown", handleShortcut)
+  }, [])
 
   const searchNotes = useCallback(async (query: string, signal: AbortSignal): Promise<Note[]> => {
     const response = await axios.post<BaseResponse<SemanticSearchResponse[]>>(
@@ -98,6 +115,7 @@ export default function App() {
       setSelectedNotebook(note.notebook_id)
       setExpandedNotebooks(prev => new Set([...prev, note.notebook_id]))
       setSelectedNote(noteId)
+      setMobileSidebarOpen(false)
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -255,90 +273,44 @@ export default function App() {
     }
   }
 
-  const handleClearSelection = () => {
-    setSelectedNotebook(null)
-    setSelectedNote(null)
+  const handleRefresh = async () => {
+    setError(null)
+    setIsLoading(true)
+    try {
+      await fetchAllNotebook()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Sidebar */}
-      <div className="w-80 bg-white border-r border-gray-200 flex flex-col shadow-sm">
-        <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-xl font-bold text-gray-900 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              AI Notetaking
-            </h1>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSearchOpen(true)}
-                className="h-8 w-8 p-0 hover:bg-blue-50"
-              >
-                <Search className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setChatOpen(true)}
-                className="h-8 w-8 p-0 hover:bg-blue-50"
-              >
-                <MessageSquare className="h-4 w-4" />
-              </Button>
+    <div className="app-shell">
+      {mobileSidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Close library" onClick={() => setMobileSidebarOpen(false)} />}
+      <aside className={`app-sidebar ${mobileSidebarOpen ? "is-open" : ""}`} aria-label="Notebook library">
+        <div className="sidebar-heading">
+          <div className="brand-row">
+            <div className="brand-mark"><BookOpenText size={20} strokeWidth={1.8} /></div>
+            <div className="brand-copy">
+              <span className="brand-eyebrow">YOUR KNOWLEDGE SPACE</span>
+              <h1>Noteworthy<span className="brand-dot">.</span></h1>
             </div>
+            <button type="button" className="mobile-close" aria-label="Close library" onClick={() => setMobileSidebarOpen(false)}><X size={19} /></button>
           </div>
-          <div className="flex gap-2 mb-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCreateNotebook}
-              disabled={isCreatingNotebook}
-              className="flex-1 bg-transparent"
-            >
-              {isCreatingNotebook ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                  Creating...
-                </>
-              ) : (
-                <>
-                  <FolderPlus className="h-4 w-4 mr-2" />
-                  New Notebook
-                </>
-              )}
+          <button type="button" className="sidebar-search" onClick={() => setSearchOpen(true)}>
+            <Search size={17} /><span>Search your notes</span><kbd>Ctrl K</kbd>
+          </button>
+          <div className="sidebar-section-label"><span>LIBRARY</span><span>{notebooks.length} notebooks</span></div>
+          <div className="sidebar-actions">
+            <Button onClick={handleCreateNotebook} disabled={isCreatingNotebook} className="create-notebook-button">
+              <FolderPlus size={16} /> {isCreatingNotebook ? "Creating..." : "New notebook"}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCreateNote}
-              disabled={!selectedNotebook || isCreatingNote}
-              className="flex-1 bg-transparent"
-            >
-              {isCreatingNote ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                  Creating...
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4 mr-2" />
-                  New Note
-                </>
-              )}
+            <Button variant="outline" onClick={handleCreateNote} disabled={!selectedNotebook || isCreatingNote} className="create-note-button" title={!selectedNotebook ? "Select a notebook first" : undefined}>
+              <Plus size={16} /> {isCreatingNote ? "Creating..." : "New note"}
             </Button>
           </div>
-          {(selectedNotebook || selectedNote) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClearSelection}
-              className="w-full justify-center text-gray-600 hover:bg-gray-100"
-            >
-              <XCircle className="h-4 w-4 mr-2" />
-              Clear Selection
-            </Button>
-          )}
+          {selectedNotebook && <p className="sidebar-hint">New notes go into <strong>{activeNotebook?.name ?? "this notebook"}</strong>.</p>}
         </div>
 
         <Sidebar
@@ -359,23 +331,42 @@ export default function App() {
           isDeletingNotebook={isDeletingNotebook}
           isDeletingNote={isDeletingNote}
         />
-      </div>
+        <div className="sidebar-footer"><span className="status-dot" /> Go · PostgreSQL · Gemini</div>
+      </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col bg-white overflow-x-hidden">
-        {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>}
+      <main className="app-main">
+        <header className="workspace-toolbar">
+          <div className="toolbar-start">
+            <button type="button" className="menu-button" aria-label="Open library" onClick={() => setMobileSidebarOpen(true)}><Menu size={21} /></button>
+            <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{currentNote?.title ?? activeNotebook?.name ?? "Overview"}</strong></div>
+          </div>
+          <div className="toolbar-actions">
+            <button type="button" className="toolbar-button search-toolbar" aria-label="Semantic search" onClick={() => setSearchOpen(true)}><Search size={17} /><span>Semantic search</span><kbd><Command size={12} /> K</kbd></button>
+            <button type="button" className="toolbar-button chat-toolbar" aria-label="Chat UI demo" onClick={() => setChatOpen(true)} title="Local UI demonstration; no chat backend"><MessageSquare size={17} /><span>Chat demo</span></button>
+          </div>
+        </header>
+        {error && <div role="alert" className="workspace-error"><CircleAlert size={18} /><span>{error}</span><button type="button" onClick={() => void handleRefresh()}>Retry</button></div>}
         {currentNote ? (
           <NoteEditor note={currentNote} onUpdate={handleNoteUpdate} />
         ) : (
-          <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-gray-50 to-white">
-            <div className="text-center">
-              <div className="text-6xl mb-4">📝</div>
-              <h2 className="text-xl font-medium mb-2">Select a note to start editing</h2>
-              <p className="text-sm">Choose a note from the sidebar or create a new one</p>
+          <div className="overview-scroll">
+            <div className="overview-content">
+              <div className="overview-kicker"><span className="kicker-line" /> A BETTER PLACE TO THINK</div>
+              <h2>{isLoading ? "Opening your workspace" : notebooks.length === 0 ? "Start your knowledge library." : selectedNotebook ? `Inside ${activeNotebook?.name ?? "your notebook"}.` : "Make room for good ideas."}</h2>
+              <p className="overview-lead">{isLoading ? "Getting your notebooks and notes ready." : notebooks.length === 0 ? "Create a notebook to keep your thinking organized. Every note has a place to grow." : selectedNotebook ? "Create a note in this notebook or choose one from the library." : "Choose a note from the library, or create a fresh space for your next thought."}</p>
+              {!isLoading && <div className="overview-actions">
+                <Button onClick={selectedNotebook ? handleCreateNote : handleCreateNotebook} disabled={isCreatingNotebook || isCreatingNote} className="overview-primary"><Plus size={17} /> {selectedNotebook ? "Write a note" : "Create a notebook"}</Button>
+                {notes.length > 0 && <button type="button" className="overview-secondary" onClick={() => setSearchOpen(true)}><Sparkles size={17} /> Search by meaning</button>}
+              </div>}
+              {recentNotes.length > 0 && !isLoading && <section className="recent-section" aria-label="Recent notes">
+                <div className="recent-section-heading"><span>RECENT NOTES</span><span>{notes.length} in your library</span></div>
+                <div className="recent-list">{recentNotes.map(note => <button type="button" className="recent-item" key={note.id} onClick={() => void handleSelectNote(note.id)}><span className="recent-icon"><BookOpenText size={17} /></span><span className="recent-copy"><strong>{note.title}</strong><small>{note.content.replace(/[#*\n]/g, " ").trim().slice(0, 90) || "An empty page, ready for your ideas."}</small></span><span className="recent-arrow">↗</span></button>)}</div>
+              </section>}
+              <div className="overview-footnote"><span className="footnote-rule" /> Notebook → note → vector search, powered by Go and PostgreSQL.</div>
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Dialogs */}
       <SearchDialog

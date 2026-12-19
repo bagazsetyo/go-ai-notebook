@@ -66,25 +66,25 @@ export function NoteEditor({ note, onUpdate }: NoteEditorProps) {
     }
 
     return (
-        <div className="flex-1 flex flex-col">
-            {/* Header */}
-            <div className="border-b border-gray-200 p-4 bg-white">
-                <div className="flex items-center justify-between mb-3">
+        <div className="editor-shell">
+            <div className="editor-header">
+                <div className="editor-overline">NOTE <span>·</span> {isPreview ? "READING VIEW" : "WRITING VIEW"}</div>
+                <div className="editor-title-row">
                     <Input
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         disabled={isSaving}
-                        className="text-lg font-semibold border-none p-0 h-auto focus-visible:ring-0"
+                        className="editor-title-input text-2xl font-semibold border-none p-0 h-auto focus-visible:ring-0"
                         placeholder="Note title..."
                     />
                     <div className="flex items-center gap-2">
                         {hasChanges && (
-                            <Button variant="outline" size="sm" onClick={() => void handleSave()} disabled={isSaving} className="h-8 bg-transparent">
+                            <Button variant="outline" size="sm" onClick={() => void handleSave()} disabled={isSaving} className="editor-save-button h-9">
                                 <Save className="h-4 w-4 mr-2" />
                                 {isSaving ? "Saving..." : "Save"}
                             </Button>
                         )}
-                        <Button variant="outline" size="sm" onClick={() => setIsPreview(!isPreview)} className="h-8">
+                        <Button variant="outline" size="sm" onClick={() => setIsPreview(!isPreview)} className="editor-view-button h-9">
                             {isPreview ? (
                                 <>
                                     <Edit className="h-4 w-4 mr-2" />
@@ -99,28 +99,27 @@ export function NoteEditor({ note, onUpdate }: NoteEditorProps) {
                         </Button>
                     </div>
                 </div>
-                <div className="text-xs text-gray-500">
-                    {formatUpdatedAt(note.updatedAt)}
+                <div className="editor-meta">
+                    <span className="editor-meta-dot" /> {hasChanges ? "Unsaved changes" : "Saved"} <span className="editor-meta-divider">·</span> {formatUpdatedAt(note.updatedAt)}
                 </div>
             </div>
 
-            {/* Content */}
-            <div className="flex-1 overflow-hidden">
+            <div className="editor-content">
                 {isPreview ? (
-                    <div className="h-full overflow-auto p-6 bg-white">
-                        <div className="max-w-4xl mx-auto prose prose-gray">
+                    <div className="editor-reading">
+                        <div className="editor-page prose prose-gray">
                             <ReactMarkdown>{content}</ReactMarkdown>
                         </div>
                     </div>
                 ) : (
-                    <div className="h-full p-6 bg-white">
+                    <div className="editor-writing">
                         <Textarea
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             onKeyDown={handleKeyDown}
                             disabled={isSaving}
                             placeholder="Start writing your note..."
-                            className="w-full h-full resize-none border-none p-0 focus-visible:ring-0 font-mono text-sm"
+                            className="editor-textarea w-full h-full resize-none border-none p-0 focus-visible:ring-0"
                         />
                     </div>
                 )}

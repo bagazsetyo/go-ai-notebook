@@ -198,9 +198,8 @@ export function Sidebar({
                         className={cn(
                             "flex-1 justify-start h-9 px-2 font-normal transition-all duration-200",
                             isSelected &&
-                            "bg-gradient-to-r from-blue-50 to-blue-100 text-blue-800 shadow-sm border-l-2 border-blue-500",
-                            !isSelected && "hover:bg-gray-50 hover:shadow-sm",
-                            level > 0 && "bg-gray-25",
+                            "is-active",
+                            !isSelected && "hover:bg-stone-100",
                         )}
                         style={{ paddingLeft: `${level * 16 + 8}px` }}
                         onClick={() => {
@@ -222,9 +221,9 @@ export function Sidebar({
                                 ))}
                         </div>
                         {isExpanded ? (
-                            <FolderOpen className="h-4 w-4 mr-2 text-blue-600" />
+                            <FolderOpen className="h-4 w-4 mr-2 text-teal-700" />
                         ) : (
-                            <Folder className="h-4 w-4 mr-2 text-blue-600" />
+                            <Folder className="h-4 w-4 mr-2 text-teal-700" />
                         )}
                         {isEditing ? (
                             <div className="flex items-center flex-1">
@@ -260,7 +259,8 @@ export function Sidebar({
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="h-7 w-7 p-0 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                                    aria-label={`Actions for ${notebook.name}`}
                                     onClick={(e) => e.stopPropagation()} // Prevent button click from firing
                                     disabled={isProcessingMove || isSavingNotebookName || isThisNotebookDeleting} // Disable dropdown if any operation is processing
                                 >
@@ -304,7 +304,7 @@ export function Sidebar({
                 </div>
 
                 {isExpanded && (
-                    <div className="bg-gradient-to-r from-gray-25 to-transparent">
+                    <div>
                         {/* Render notes first */}
                         {notebookNotes.map((note) => {
                             const isDragOverNote = dragOverItem?.type === "note" && dragOverItem.id === note.id
@@ -328,8 +328,8 @@ export function Sidebar({
                                         className={cn(
                                             "flex-1 justify-start h-8 px-2 font-normal transition-all duration-200",
                                             selectedNote === note.id &&
-                                            "bg-gradient-to-r from-blue-50 to-blue-100 text-blue-800 shadow-sm border-l-2 border-blue-400",
-                                            selectedNote !== note.id && "hover:bg-gray-50 text-gray-700",
+                                            "is-active",
+                                            selectedNote !== note.id && "hover:bg-stone-100 text-stone-700",
                                         )}
                                         style={{ paddingLeft: `${(level + 1) * 16 + 8}px` }}
                                         onClick={() => {
@@ -350,7 +350,8 @@ export function Sidebar({
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                className="h-7 w-7 p-0 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                                                aria-label={`Actions for ${note.title}`}
                                                 onClick={(e) => e.stopPropagation()} // Prevent button click from firing
                                                 disabled={isProcessingMove || isThisNoteDeleting} // Disable dropdown if any operation is processing
                                             >
@@ -396,7 +397,7 @@ export function Sidebar({
 
     return (
         <div
-            className="flex-1 overflow-auto bg-gradient-to-b from-gray-50 to-white"
+            className="sidebar-tree flex-1 overflow-auto"
             onDragOver={(e) => {
                 if (isProcessingMove || isDeletingNotebook || isDeletingNote) return // Prevent drag over if another operation is in progress
                 e.preventDefault()
@@ -407,9 +408,8 @@ export function Sidebar({
                 handleDropOnRoot(e)
             }}
         >
-            <div className="p-2">
-                <h3 className="text-sm font-semibold text-gray-800 mb-3 px-2 py-1 bg-gray-100 rounded-md">Notebooks & Notes</h3>
-                <div className="space-y-1">{rootNotebooks.map((notebook) => renderNotebook(notebook))}</div>
+            <div className="px-3 py-2">
+                {rootNotebooks.length === 0 ? <p className="sidebar-empty">Your notebooks will appear here.</p> : <div className="space-y-1">{rootNotebooks.map((notebook) => renderNotebook(notebook))}</div>}
             </div>
         </div>
     )
