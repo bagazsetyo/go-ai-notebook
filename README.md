@@ -6,11 +6,9 @@ A full stack note workspace built while learning Go. Notes live in PostgreSQL, a
 
 ## Preview
 
-The recording shows the running React app and Go API: browse a notebook, open a note, then search for "cara memasak nasi goreng" and open the first result.
+The demo shows the running React app and Go API: browse a notebook, open a note, then search for "cara memasak nasi goreng" and open the first result.
 
 ![Noteworthy notebook and semantic search demo](docs/assets/workspace-demo.gif)
-
-[Watch the short MP4 video](docs/assets/workspace-demo.mp4)
 
 <details>
 <summary>View screenshots</summary>
