@@ -4,6 +4,31 @@ A full stack note workspace built while learning Go. Notes live in PostgreSQL, a
 
 > This project began from a BWA course template and has been extended as a hands-on learning project. The backend learning notes are written in Indonesian in [docs/](docs/README.md).
 
+## Preview
+
+The recording shows the running React app and Go API: browse a notebook, open a note, then search for "cara memasak nasi goreng" and open the first result.
+
+![Noteworthy notebook and semantic search demo](docs/assets/workspace-demo.gif)
+
+[Watch the short MP4 video](docs/assets/workspace-demo.mp4)
+
+<details>
+<summary>View screenshots</summary>
+
+### Workspace
+
+![Noteworthy workspace with notebooks and recent notes](docs/assets/workspace-overview.jpg)
+
+### Note editor
+
+![Go note open in the editor](docs/assets/note-editor.jpg)
+
+### Semantic search
+
+![Search results ranked by vector similarity](docs/assets/semantic-search.jpg)
+
+</details>
+
 ## What you can try
 
 | Capability | Status | Where to look |
